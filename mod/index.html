@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Filled in by scripts/publish_mod.py for the hosted copy. Both values are public by design
+     (the publishable key ships inside the app). Left empty here, the sign-in form asks for them. -->
+<meta name="untold-url" content="https://dvaukuioszlvldzepvih.supabase.co">
+<meta name="untold-key" content="sb_publishable_ymwyb4VrcEGzFGJxYsZX8A_415vMhyk">
+<!-- Home Screen web app: needed on iPhone for notifications. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UNTOLD Mod">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F8F4EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+<title>UNTOLD Moderation</title>
+<style>
+  :root {
+    --canvas: #F8F4EC; --surface: #FFFCF6; --sunken: #F0EBE1; --ink: #25221E; --ink2: #625B51;
+    --line: #E4DDD0; --danger: #A93B32; --ok: #466444; --warn: #8A5A12;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --canvas: #131210; --surface: #1D1B18; --sunken: #262320; --ink: #F2EDE4; --ink2: #B0A99E;
+            --line: #332F2A; --danger: #EE8A80; --ok: #B4D2AF; --warn: #E5D096; }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { font: 600 24px Georgia, serif; letter-spacing: 6px; margin: 0; }
+  .sub { color: var(--ink2); font-style: italic; font-family: Georgia, serif; margin: 2px 0 24px; }
+  nav { display: flex; gap: 22px; border-bottom: 1px solid var(--line); margin-bottom: 20px; flex-wrap: wrap; }
+  nav button { all: unset; cursor: pointer; padding: 8px 0; color: var(--ink2); font: 600 16px Georgia, serif; }
+  nav button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
+  nav button:focus-visible, .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .badge { font: 600 12px system-ui; color: var(--ink2); margin-left: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 12px; }
+  .meta { color: var(--ink2); font-size: 13px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .story { font: 18px/1.55 Georgia, serif; margin: 10px 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tag { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: var(--sunken); }
+  .tag.hot { color: var(--danger); }
+  .why { margin: 8px 0 0; padding-left: 18px; color: var(--ink2); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .btn { cursor: pointer; border: 1px solid var(--line); background: transparent; color: var(--ink); padding: 7px 14px; border-radius: 99px; font: 600 13px system-ui; }
+  .btn.primary { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+  .btn.danger { color: var(--danger); border-color: var(--danger); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  input, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; }
+  label { display: block; margin-bottom: 12px; font-size: 13px; color: var(--ink2); }
+  .note { margin-top: 10px; }
+  .error { color: var(--danger); margin: 10px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .stat b { display: block; font: 500 26px Georgia, serif; }
+  .empty { text-align: center; color: var(--ink2); padding: 48px 0; font-family: Georgia, serif; font-style: italic; }
+  .safety { border-left: 3px solid var(--danger); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .photo img { display: block; max-width: 100%; max-height: 420px; border-radius: 12px; margin: 8px 0; }
+
+  /* Phone: one thumb, big targets, the queue first. */
+  body { -webkit-text-size-adjust: 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header .tools { display: flex; gap: 8px; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--canvas); flex-wrap: nowrap; overflow-x: auto;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-top: env(safe-area-inset-top); }
+  nav::-webkit-scrollbar { display: none; }
+  nav button { white-space: nowrap; padding: 12px 0; }
+  .btn { min-height: 44px; padding: 10px 18px; font-size: 15px; touch-action: manipulation; }
+  .main-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .main-actions .btn { flex: 1; min-height: 54px; font-size: 17px; border-radius: 14px; }
+  details.more { margin-top: 10px; }
+  details.more summary { cursor: pointer; color: var(--ink2); font-size: 14px; padding: 8px 0; list-style: none; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::before { content: '+ '; }
+  details.more[open] summary::before { content: '\2212  '; }
+  input, textarea { font-size: 16px; min-height: 44px; } /* 16px stops iPhone zooming in on focus */
+  .pushbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; color: var(--ink2); font-size: 14px; margin: -12px 0 16px; }
+  .pushbar .btn { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+  .card.leaving { opacity: 0; transform: translateX(24px); transition: opacity .2s, transform .2s; }
+  @media (max-width: 600px) {
+    main { padding: 16px 12px calc(40px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 20px; letter-spacing: 4px; }
+    .sub { margin-bottom: 16px; }
+    .card { padding: 14px 16px; border-radius: 14px; }
+    .story { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>UNTOLD</h1>
+    <div class="tools" id="tools" hidden>
+      <button class="btn" type="button" id="refresh">Refresh</button>
+      <button class="btn" type="button" id="signOut">Sign out</button>
+    </div>
+  </header>
+  <p class="sub">Moderation</p>
+
+  <section id="login" class="card" style="max-width:420px" hidden>
+    <form id="loginForm">
+      <div id="projectFields">
+        <label>Supabase project URL <input id="url" type="url" placeholder="https://your-project.supabase.co"></label>
+        <label>Publishable key <input id="key" autocomplete="off"></label>
+      </div>
+      <label>Moderator email <input id="email" type="email" required autocomplete="username"></label>
+      <label>Password <input id="password" type="password" required autocomplete="current-password"></label>
+      <label style="display:flex;gap:10px;align-items:center"><input id="remember" type="checkbox" checked style="width:auto;min-height:0"> Keep me signed in on this device</label>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p id="loginError" class="error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="pushbar" id="pushbar" hidden></div>
+    <nav role="tablist">
+      <button role="tab" data-view="review" aria-selected="true">Review<span class="badge" id="reviewCount"></span></button>
+      <button role="tab" data-view="reports" aria-selected="false">Reports<span class="badge" id="reportsCount"></span></button>
+      <button role="tab" data-view="comments" aria-selected="false">Comments<span class="badge" id="commentsCount"></span></button>
+      <button role="tab" data-view="commentReports" aria-selected="false">Comment reports<span class="badge" id="commentReportsCount"></span></button>
+      <button role="tab" data-view="published" aria-selected="false">Published</button>
+      <button role="tab" data-view="evidence" aria-selected="false">Evidence</button>
+      <button role="tab" data-view="audit" aria-selected="false">Audit log</button>
+      <button role="tab" data-view="metrics" aria-selected="false">Metrics</button>
+      <button role="tab" data-view="daily" aria-selected="false">Daily</button>
+    </nav>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div id="view"></div>
+  </section>
+</main>
+
+<script>
+// Security notes:
+// - Only the publishable key and a real moderator's session are used. Never a secret key.
+// - "Keep me signed in" stores only the session's refresh token on this device (localStorage), so
+//   the phone opens straight to the queue. Sign out revokes it. Unticked, nothing is stored.
+// - Stories are untrusted input, so all content is written with textContent. Never use innerHTML here.
+const state = { url: '', key: '', token: '', refresh: '', expiresAt: 0, remember: true, view: 'review', renderedAt: 0 };
+const $ = (id) => document.getElementById(id);
+const STORE = 'untold-mod';
+const VIEWS = ['review', 'reports', 'comments', 'commentReports', 'published', 'evidence', 'audit', 'metrics', 'daily'];
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const child of children) if (child != null) node.append(child);
+  return node;
+}
+
+const stored = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } };
+function persist() {
+  try {
+    if (state.remember && state.refresh) {
+      localStorage.setItem(STORE, JSON.stringify({ url: state.url, key: state.key, refresh: state.refresh }));
+    } else {
+      localStorage.removeItem(STORE);
+    }
+  } catch { /* private browsing: stay signed in for this visit only */ }
+}
+
+async function authRequest(grant, body) {
+  const response = await fetch(`${state.url}/auth/v1/token?grant_type=${grant}`, {
+    method: 'POST', headers: { apikey: state.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.access_token) throw Object.assign(new Error('Sign-in failed. Check your details.'), { auth: true });
+  state.token = data.access_token;
+  state.refresh = data.refresh_token || '';
+  state.expiresAt = Date.now() + (data.expires_in || 3600) * 1000;
+  persist();
+}
+
+// One refresh at a time: refresh tokens are single-use.
+let refreshing = null;
+function refreshSession() {
+  refreshing ??= authRequest('refresh_token', { refresh_token: state.refresh }).finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+async function rpc(name, args = {}, retried = false) {
+  if (state.refresh && Date.now() > state.expiresAt - 60_000) await refreshSession();
+  const response = await fetch(`${state.url}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: state.key, Authorization: `Bearer ${state.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (response.status === 401 && state.refresh && !retried) {
+    await refreshSession();
+    return rpc(name, args, true);
+  }
+  if (!response.ok) throw new Error(data?.message || `Request failed (${response.status})`);
+  return data;
+}
+
+function showError(message) {
+  $('error').textContent = message || '';
+  $('error').hidden = !message;
+}
+
+const age = (iso) => {
+  const hours = (Date.now() - new Date(iso)) / 3.6e6;
+  return hours < 1 ? `${Math.round(hours * 60)}m ago` : hours < 48 ? `${Math.round(hours)}h ago` : `${Math.round(hours / 24)}d ago`;
+};
+
+const CRITICAL = ['self_harm', 'threat', 'threats', 'minors', 'sexual', 'mentions_minor', 'personal_info', 'violent_admission', 'violent_intent', 'concealed_body', 'identity_threat', 'identity_insult', 'hate', 'physical_threat', 'animal_cruelty', 'abuse_glorification', 'sexual_violence'];
+const REASONS = {
+  identity_threat: 'Possible threat or call for violence against a group of people.',
+  identity_insult: 'Possible slur, insult, or dehumanizing language about a group of people.',
+  physical_threat: 'Possible first-person threat to physically hurt someone.',
+  animal_cruelty: 'Possible cruelty to an animal: admitted, threatened, encouraged, or celebrated.',
+  abuse_glorification: 'Possibly justifies or celebrates domestic violence, physical abuse, or sexual abuse.',
+  violent_admission: 'Possible first-person admission of serious violence.',
+  violent_intent: 'Possible first-person threat of violence.',
+  concealed_body: 'Possible mention of hiding a body.',
+  sexual_violence: 'Mentions sexual violence. This may be a survivor telling their own story.',
+  harassment: 'Possible harassment of a person.',
+  account_history: 'This author had a story rejected or removed in the last 30 days.',
+  identity_context: 'Published because hateful words appear as a quote, in fiction, or as a reclaimed word. Check it reads that way.',
+  harm_context: 'Published because a threat, cruelty, or abuse appears as a quote or in fiction. Check it reads that way.',
+  violence_context: 'Published because violence appears as a quote or in fiction. Check it reads that way.',
+  photo: 'Has a photo. Check it shows no face, name, plate, address, school or workplace, and nothing explicit or violent. Reject if it could identify anyone.',
+};
+const reasons = (flags) => {
+  const known = flags.filter((flag) => REASONS[flag]);
+  return known.length ? el('ul', { className: 'why' }, ...known.map((flag) => el('li', { textContent: REASONS[flag] }))) : null;
+};
+// Daily Confession answers read differently with their question, so it's shown above the text.
+const answerTo = (question) => question ? el('p', { className: 'meta', textContent: `Answer to today's question: ${question}` }) : null;
+// Things I Never Posted photos. Loaded one by one; shows nothing if the story has no photo.
+const storyPhoto = (id) => {
+  const holder = el('div', { className: 'photo' });
+  rpc('mod_get_story_photo', { p_story_id: id }).then((data) => {
+    if (!data) return;
+    holder.append(el('img', { src: `data:image/jpeg;base64,${data}`, alt: 'Photo sent with this story' }));
+  }).catch(() => {});
+  return holder;
+};
+const tag = (text) => el('span', { className: 'tag' + (CRITICAL.includes(text) ? ' hot' : ''), textContent: text });
+
+// The first two buttons are the one-tap decisions, shown large. Everything else, and the note,
+// sits under "More" so a phone screen shows the story and two clear choices.
+function actionRow(storyId, buttons, notePlaceholder = 'Note shown to the author in My Space (optional)') {
+  const note = el('input', { className: 'note', placeholder: notePlaceholder, 'aria-label': 'Note' });
+  const run = (fn) => async (event) => {
+    const button = event.currentTarget;
+    const card = button.closest('article');
+    card?.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    showError('');
+    try {
+      const done = await fn(note.value.trim() || null);
+      if (done === false) {
+        card?.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+        return;
+      }
+      // Decided: the card slides away and the counts update, without losing your place.
+      if (card) {
+        card.classList.add('leaving');
+        setTimeout(() => {
+          card.remove();
+          if (!$('view').querySelector('article')) render();
+        }, 200);
+      } else {
+        await render();
+      }
+      refreshBadges();
+    } catch (error) {
+      showError(error.message);
+      card?.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    }
+  };
+  const button = ([label, style, fn]) => {
+    const node = el('button', { className: `btn ${style}`, textContent: label, type: 'button' });
+    node.addEventListener('click', run(fn));
+    return node;
+  };
+  const [first, second, ...rest] = buttons;
+  // The second main choice is the cautious one (reject, remove, hide), so it's outlined, not red.
+  const main = el('div', { className: 'main-actions' }, button(first), button([second[0], '', second[2]]));
+  const more = el('details', { className: 'more' }, el('summary', { textContent: 'More' }),
+    note, el('div', { className: 'actions' }, ...rest.map(button)));
+  return el('div', {}, main, more);
+}
+
+const decide = (id, decision, extra = {}) => (note) =>
+  rpc('mod_decide_story', { p_story_id: id, p_decision: decision, p_note: note, ...extra });
+
+const blockAuthor = (id) => (note) => {
+  if (!confirm('Block this author from UNTOLD and remove everything they have posted?')) return Promise.resolve(false);
+  return rpc('mod_block_author', { p_story_id: id, p_reason: note || 'Guidelines violation' });
+};
+
+// Separate from the note field, because that note is shown to the author.
+// Returns false: the story itself hasn't been decided, so its card stays.
+const preserve = (id) => async () => {
+  const reason = prompt('Why are you preserving this story? This goes in the audit log, so leave out names and story details.');
+  if (!reason?.trim()) return false;
+  await rpc('mod_preserve_story', { p_story_id: id, p_reason: reason.trim() });
+  alert('A copy has been preserved. The story itself hasn\'t changed.');
+  return false;
+};
+
+async function renderReview(view) {
+  const queue = await rpc('mod_review_queue', { p_limit: 100 });
+  $('reviewCount').textContent = queue.length || '';
+  if (!queue.length) return view.append(el('p', { className: 'empty', textContent: 'Nothing waiting for review.' }));
+  for (const story of queue) {
+    const card = el('article', { className: 'card' + (story.is_sensitive ? ' safety' : '') },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: story.category }),
+        el('span', { textContent: age(story.submitted_at) }),
+        el('span', { textContent: `Author history: ${story.author_approved} approved, ${story.author_rejected} rejected` }),
+        ...story.risk_flags.map(tag)),
+      story.is_sensitive
+        ? el('p', { className: 'error', textContent: 'Possible self-harm or crisis content. If approved, it stays out of Trending and Top and shows support resources.' })
+        : null,
+      reasons(story.risk_flags),
+      answerTo(story.prompt_question),
+      story.category === 'never_posted' ? storyPhoto(story.id) : null,
+      el('p', { className: 'story', textContent: story.body }),
+      actionRow(story.id, [
+        ['Approve', 'primary', decide(story.id, 'approve')],
+        ['Reject', '', decide(story.id, 'reject')],
+        ['Approve as sensitive', '', decide(story.id, 'approve', { p_sensitive: true })],
+        ['Reject and ban text', 'danger', decide(story.id, 'reject', { p_ban_content: true })],
+        ['Block author', 'danger', blockAuthor(story.id)],
+        ['Preserve evidence', '', preserve(story.id)],
+      ]));
+    view.append(card);
+  }
+}
+
+async function renderReports(view) {
+  const queue = await rpc('mod_report_queue', { p_limit: 100 });
+  $('reportsCount').textContent = queue.length || '';
+  if (!queue.length) return view.append(el('p', { className: 'empty', textContent: 'No open reports.' }));
+  for (const item of queue) {
+    view.append(el('article', { className: 'card' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: `${item.report_count} report${item.report_count === 1 ? '' : 's'}` }),
+        el('span', { textContent: `oldest ${age(item.oldest_report)}` }),
+        el('span', { textContent: item.report_hidden ? 'Hidden from feeds' : item.ranking_held ? 'Held from ranking' : 'Live' }),
+        ...item.reasons.map(tag)),
+      storyPhoto(item.story_id),
+      el('p', { className: 'story', textContent: item.body }),
+      ...item.details.map((detail) => el('p', { className: 'meta', textContent: `Reporter: “${detail}”` })),
+      actionRow(item.story_id, [
+        ['Keep story', 'primary', decide(item.story_id, 'approve')],
+        ['Remove', 'danger', decide(item.story_id, 'remove')],
+        ['Keep as sensitive', '', decide(item.story_id, 'approve', { p_sensitive: true })],
+        ['Remove and ban text', 'danger', decide(item.story_id, 'remove', { p_ban_content: true })],
+        ['Block author', 'danger', blockAuthor(item.story_id)],
+        ['Preserve evidence', '', preserve(item.story_id)],
+      ])));
+  }
+}
+
+// ---- Comments (UNTOLD 1.3) ----
+// These tabs need the 1.3 database migration. Until it is installed they say so and nothing else breaks.
+const notInstalled = (error) => /does not exist|Could not find the function|schema cache/i.test(error.message);
+
+// Only a rejection or deletion note reaches anyone, and only the comment's writer sees it.
+const COMMENT_NOTE = 'Note shown only to the comment\'s writer if you reject or delete it (optional)';
+
+const decideComment = (id, decision) => (note) =>
+  rpc('mod_decide_comment', { p_comment_id: id, p_decision: decision, p_note: note });
+
+const blockCommenter = (id) => (note) => {
+  if (!confirm('Block whoever wrote this comment from UNTOLD and remove everything they have posted?')) return Promise.resolve(false);
+  return rpc('mod_block_comment_author', { p_comment_id: id, p_reason: note || 'Guidelines violation' });
+};
+
+// The comment is shown with what it was written under, because a reply can't be judged alone.
+function commentContext(item) {
+  return [
+    el('p', { className: 'meta', textContent: `Story: ${item.story_excerpt}` }),
+    item.parent_body ? el('p', { className: 'meta', textContent: `Replying to: ${item.parent_body}` }) : null,
+  ];
+}
+
+async function refreshCommentBadges() {
+  try {
+    const counts = await rpc('mod_comment_counts');
+    $('commentsCount').textContent = (counts.pending + counts.author_hidden + (counts.unreviewed_auto || 0)) || '';
+    $('commentReportsCount').textContent = counts.reported || '';
+    return counts;
+  } catch (error) {
+    if (notInstalled(error)) return null;
+    throw error;
+  }
+}
+
+function commentsSwitch(counts) {
+  const mode = counts.comments_mode;
+  const card = el('div', { className: 'card' },
+    el('div', { className: 'meta' },
+      el('strong', { textContent: `Comments are ${mode === 'on' ? 'on for everyone' : mode === 'test' ? 'on for test accounts only' : 'off'}` }),
+      el('span', { textContent: `${counts.published} published, ${counts.approved_7d} approved in 7 days. Activity notifications: ${counts.engagement_push_mode} (${counts.notifications_24h} in 24h).` }),
+      counts.oldest_pending ? el('span', { textContent: `Oldest waiting: ${age(counts.oldest_pending)}` }) : null));
+  const row = el('div', { className: 'actions' });
+  if (counts.comment_moderation) {
+    const risk = counts.comment_moderation === 'risk';
+    card.append(el('div', { className: 'meta' },
+      el('strong', { textContent: risk ? 'Safe comments are published automatically' : 'Every comment waits for your approval' }),
+      el('span', { textContent: `Last 7 days: ${counts.auto_published_7d} published automatically, ${counts.held_7d} held for you, ${counts.auto_rejected_7d} refused.` })));
+    const flip = el('button', { className: 'btn', type: 'button', textContent: risk ? 'Require approval for every comment' : 'Publish safe comments automatically' });
+    flip.addEventListener('click', async () => {
+      const question = risk
+        ? 'Hold every new comment until you approve it? Comments already published stay up.'
+        : 'Publish comments that pass every safety check straight away? Anything doubtful still waits for you.';
+      if (!confirm(question)) return;
+      try { await rpc('mod_set_comment_moderation', { p_mode: risk ? 'manual' : 'risk' }); await render(); } catch (error) { showError(error.message); }
+    });
+    row.append(flip);
+  }
+  if (mode !== 'off') {
+    const off = el('button', { className: 'btn danger', type: 'button', textContent: 'Turn comments off now' });
+    off.addEventListener('click', async () => {
+      if (!confirm('Hide every comment and stop new ones, for everyone, right now? Nothing is deleted.')) return;
+      try { await rpc('mod_set_comments_mode', { p_mode: 'off' }); await render(); } catch (error) { showError(error.message); }
+    });
+    row.append(off);
+  } else {
+    card.append(el('p', { className: 'meta', textContent: 'Comments are switched on with SQL as part of the 1.3 launch step (docs/COMMENTS_PLAN.md), not from this page.' }));
+  }
+  card.append(row);
+  return card;
+}
+
+async function renderComments(view) {
+  let counts;
+  let queue;
+  try {
+    counts = await refreshCommentBadges();
+    if (!counts) return view.append(el('p', { className: 'empty', textContent: 'Comments are not installed on this project yet (UNTOLD 1.3 migration).' }));
+    queue = await rpc('mod_comment_queue', { p_limit: 200 });
+  } catch (error) {
+    if (notInstalled(error)) return view.append(el('p', { className: 'empty', textContent: 'Comments are not installed on this project yet (UNTOLD 1.3 migration).' }));
+    throw error;
+  }
+  view.append(commentsSwitch(counts));
+  view.append(el('p', { className: 'meta', textContent: 'Waiting for you. Nothing in this list is public, and nobody is told about it, until you approve it.' }));
+  if (!queue.length) view.append(el('p', { className: 'empty', textContent: 'No comments waiting.' }));
+  for (const item of queue) {
+    const hiddenByAuthor = item.queue_reason === 'author_hidden';
+    view.append(el('article', { className: 'card' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: hiddenByAuthor ? 'Hidden by the story author' : item.parent_body ? 'New reply' : 'New comment' }),
+        el('span', { textContent: age(item.submitted_at) }),
+        item.by_story_author ? tag('by the story author') : null,
+        el('span', { textContent: `Writer history: ${item.author_approved} approved, ${item.author_rejected} rejected or removed` }),
+        ...item.risk_flags.map(tag)),
+      reasons(item.risk_flags),
+      ...commentContext(item),
+      el('p', { className: 'story', textContent: item.body }),
+      actionRow(item.id, hiddenByAuthor ? [
+        ['Put it back', 'primary', decideComment(item.id, 'restore')],
+        ['Keep hidden', '', decideComment(item.id, 'hide')],
+        ['Delete', 'danger', decideComment(item.id, 'remove')],
+        ['Block writer', 'danger', blockCommenter(item.id)],
+      ] : [
+        ['Approve', 'primary', decideComment(item.id, 'approve')],
+        ['Reject', '', decideComment(item.id, 'reject')],
+        ['Delete', 'danger', decideComment(item.id, 'remove')],
+        ['Block writer', 'danger', blockCommenter(item.id)],
+      ], COMMENT_NOTE)));
+  }
+
+  // Published by the safety checks alone. Listed until a person has looked at each one.
+  let recent = [];
+  try {
+    recent = await rpc('mod_recent_comments', { p_limit: 200 });
+  } catch (error) {
+    if (!notInstalled(error)) throw error;
+  }
+  if (!recent.length) return;
+  view.append(el('p', { className: 'meta', textContent: `Published automatically and not yet seen by you (${recent.length}). Spot-check these for anything the checks missed.` }));
+  for (const item of recent) {
+    view.append(el('article', { className: 'card' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: item.parent_body ? 'Reply' : 'Comment' }),
+        el('span', { textContent: `published ${age(item.published_at)}` }),
+        item.by_story_author ? tag('by the story author') : null,
+        el('span', { textContent: `Writer history: ${item.author_approved} published, ${item.author_rejected} rejected or removed` }),
+        ...item.risk_flags.map(tag)),
+      ...commentContext(item),
+      el('p', { className: 'story', textContent: item.body }),
+      actionRow(item.id, [
+        ['Looks fine', 'primary', decideComment(item.id, 'restore')],
+        ['Hide', '', decideComment(item.id, 'hide')],
+        ['Delete', 'danger', decideComment(item.id, 'remove')],
+        ['Block writer', 'danger', blockCommenter(item.id)],
+      ], COMMENT_NOTE)));
+  }
+}
+
+async function renderCommentReports(view) {
+  let queue;
+  try {
+    await refreshCommentBadges();
+    queue = await rpc('mod_comment_report_queue', { p_limit: 200 });
+  } catch (error) {
+    if (notInstalled(error)) return view.append(el('p', { className: 'empty', textContent: 'Comments are not installed on this project yet (UNTOLD 1.3 migration).' }));
+    throw error;
+  }
+  view.append(el('p', { className: 'meta', textContent: 'A comment is hidden automatically after 3 reports that count. Reports from the writer, very new accounts, and people whose reports keep being dismissed don\'t count.' }));
+  if (!queue.length) return view.append(el('p', { className: 'empty', textContent: 'No open comment reports.' }));
+  for (const item of queue) {
+    const state = item.comment_status !== 'approved' ? item.comment_status
+      : item.hidden_reason === 'reports' ? 'Hidden by reports'
+      : item.hidden_reason === 'author' ? 'Hidden by the story author'
+      : item.hidden_reason === 'moderator' ? 'Hidden by you' : 'Live';
+    view.append(el('article', { className: 'card' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: `${item.report_count} report${item.report_count === 1 ? '' : 's'} (${item.valid_report_count} count)` }),
+        el('span', { textContent: `oldest ${age(item.oldest_report)}` }),
+        el('span', { textContent: state }),
+        ...item.reasons.map(tag)),
+      ...commentContext(item),
+      el('p', { className: 'story', textContent: item.body }),
+      ...item.details.map((detail) => el('p', { className: 'meta', textContent: `Reporter: “${detail}”` })),
+      actionRow(item.comment_id, [
+        ['Keep comment', 'primary', decideComment(item.comment_id, 'restore')],
+        ['Hide', '', decideComment(item.comment_id, 'hide')],
+        ['Delete', 'danger', decideComment(item.comment_id, 'remove')],
+        ['Block writer', 'danger', blockCommenter(item.comment_id)],
+      ], COMMENT_NOTE)));
+  }
+}
+
+async function renderPublished(view) {
+  const stories = await rpc('mod_recent_published', { p_limit: 100 });
+  view.append(el('p', { className: 'meta', textContent: 'Published automatically, and not yet seen by a person. Spot-check these for anything the automated checks missed.' }));
+  if (!stories.length) return view.append(el('p', { className: 'empty', textContent: 'Nothing to spot-check.' }));
+  for (const story of stories) {
+    view.append(el('article', { className: 'card' + (story.is_sensitive ? ' safety' : '') },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: story.category }),
+        el('span', { textContent: age(story.published_at) }),
+        el('span', { textContent: `${story.hype_count} Hype` }),
+        ...story.risk_flags.map(tag)),
+      reasons(story.risk_flags),
+      answerTo(story.prompt_question),
+      el('p', { className: 'story', textContent: story.body }),
+      actionRow(story.id, [
+        ['Looks fine', 'primary', decide(story.id, 'approve')],
+        ['Remove', 'danger', decide(story.id, 'remove')],
+        ['Mark sensitive', '', decide(story.id, 'approve', { p_sensitive: true })],
+        ['Remove and ban text', 'danger', decide(story.id, 'remove', { p_ban_content: true })],
+        ['Block author', 'danger', blockAuthor(story.id)],
+        ['Preserve evidence', '', preserve(story.id)],
+      ])));
+  }
+}
+
+async function renderEvidence(view) {
+  const items = await rpc('mod_list_evidence', { p_limit: 200 });
+  view.append(el('p', { className: 'meta', textContent: 'Copies kept for safety. Opening this tab is recorded in the audit log. Retention periods are provisional until legal review.' }));
+  if (!items.length) return view.append(el('p', { className: 'empty', textContent: 'No evidence is being kept.' }));
+  for (const item of items) {
+    const overdue = new Date(item.expires_at) < new Date();
+    const release = el('button', { className: 'btn danger', type: 'button', textContent: 'Erase copy' });
+    release.addEventListener('click', async () => {
+      const reason = prompt('Why are you erasing this copy? This can\'t be undone, and the reason goes in the audit log.');
+      if (!reason?.trim()) return;
+      try {
+        await rpc('mod_release_evidence', { p_evidence_id: item.id, p_reason: reason.trim() });
+        await render();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+    const extend = el('button', { className: 'btn', type: 'button', textContent: 'Keep longer' });
+    extend.addEventListener('click', async () => {
+      try {
+        await preserve(item.story_id)();
+        await render();
+      } catch (error) {
+        showError(error.message);
+      }
+    });
+    view.append(el('article', { className: 'card safety' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: item.source === 'moderator' ? 'Preserved by a moderator' : 'Kept automatically' }),
+        el('span', { textContent: item.story_deleted ? 'Author deleted the story' : 'Story still exists' }),
+        el('span', { textContent: `${overdue ? 'Overdue for erasure since' : 'Erased on'} ${new Date(item.expires_at).toLocaleDateString()}` }),
+        ...item.risk_flags.map(tag), ...item.report_reasons.map(tag)),
+      el('p', { className: 'story', textContent: item.body }),
+      item.reason ? el('p', { className: 'meta', textContent: `Reason: ${item.reason}` }) : null,
+      el('div', { className: 'actions' }, extend, release)));
+  }
+}
+
+async function renderAudit(view) {
+  // The newer log also says which comment an entry is about. Older databases only have the first.
+  let log;
+  try {
+    log = await rpc('mod_audit_log_v2', { p_limit: 200 });
+  } catch (error) {
+    if (!notInstalled(error)) throw error;
+    log = await rpc('mod_audit_log', { p_limit: 200 });
+  }
+  if (!log.length) return view.append(el('p', { className: 'empty', textContent: 'No decisions recorded yet.' }));
+  const body = el('tbody');
+  for (const entry of log) {
+    body.append(el('tr', {},
+      el('td', { textContent: new Date(entry.created_at).toLocaleString() }),
+      el('td', { textContent: entry.action }),
+      el('td', { textContent: entry.story_id ? entry.story_id.slice(0, 8) : '' }),
+      el('td', { textContent: entry.comment_id ? entry.comment_id.slice(0, 8) : '' }),
+      el('td', { textContent: entry.moderator_id ? entry.moderator_id.slice(0, 8) : 'system' }),
+      el('td', { textContent: entry.note || '' })));
+  }
+  const head = el('tr');
+  for (const title of ['When', 'Action', 'Story', 'Comment', 'Moderator', 'Note']) head.append(el('th', { textContent: title }));
+  view.append(el('div', { className: 'card' }, el('table', {}, el('thead', {}, head), body)));
+}
+
+async function renderMetrics(view) {
+  const metrics = await rpc('mod_metrics');
+  const stats = await rpc('mod_moderation_stats');
+  const isOn = stats.auto_publish === 'on';
+  const toggle = el('button', {
+    className: `btn ${isOn ? 'danger' : 'primary'}`, type: 'button',
+    textContent: isOn ? 'Pause auto-publishing' : 'Resume auto-publishing',
+  });
+  toggle.addEventListener('click', async () => {
+    const question = isOn ? 'Send every new story to the Review queue until you resume?' : 'Resume automatic publishing?';
+    if (!confirm(question)) return;
+    try {
+      await rpc('mod_set_auto_publish', { p_on: !isOn });
+      await render();
+    } catch (error) {
+      showError(error.message);
+    }
+  });
+  view.append(el('div', { className: 'card' },
+    el('div', { className: 'meta' }, el('strong', { textContent: `Auto-publishing is ${isOn ? 'on' : 'paused'}` })),
+    el('div', { className: 'actions' }, toggle)));
+  const alertsOn = stats.alerts_enabled === 'on';
+  const lastCheck = stats.alerts_last_status_at ? `Last check ${age(stats.alerts_last_status_at)}: ${stats.alerts_last_status}. Sent today: ${stats.alerts_sent_today}.` : 'No alert check has run yet.';
+  view.append(el('div', { className: 'card' },
+    el('div', { className: 'meta' },
+      el('strong', { textContent: `Moderator alerts are ${alertsOn ? 'on' : 'off'}` }),
+      el('span', { textContent: alertsOn ? lastCheck : 'See docs/MODERATOR_ALERTS.md to activate them.' }))));
+  if (stats.evidence_capture_failures_30d > 0 || stats.evidence_overdue > 0) {
+    view.append(el('p', { className: 'error', textContent: `Check evidence: ${stats.evidence_capture_failures_30d} failed copies in 30 days, ${stats.evidence_overdue} overdue for erasure. Overdue copies mean the daily cleanup job isn't running.` }));
+  }
+  const labels = {
+    open_reports: 'Open reports', pending_stories: 'Waiting for review', daily_active_today: 'Daily active today',
+    stories_read_7d: 'Stories read (7d)', avg_session_seconds_7d: 'Avg session, seconds (7d)',
+    submissions_7d: 'Submissions (7d)', approval_rate_30d: 'Approval rate % (30d)', hype_7d: 'Hype (7d)',
+    evidence_items: 'Evidence copies kept', auto_published_7d: 'Auto-published (7d)', held_for_review_7d: 'Held for review (7d)', auto_rejected_7d: 'Auto-rejected (7d)',
+    reactions_7d: 'Reactions (7d)', share_cards_7d: 'Share cards (7d)', day1_retention_pct: 'Day-1 retention %',
+    day7_retention_pct: 'Day-7 retention %', ads_shown_7d: 'Ads shown (7d)', ad_revenue_micros_7d: 'Ad revenue, micros (7d)',
+  };
+  const grid = el('div', { className: 'grid' });
+  for (const [key, label] of Object.entries(labels)) {
+    grid.append(el('div', { className: 'card stat' }, el('b', { textContent: metrics[key] ?? stats[key] ?? '–' }), label));
+  }
+  view.append(grid);
+}
+
+const CATEGORIES = ['never_posted', 'vent', 'regrets', 'secrets', 'small_wins', 'life_lessons'];
+
+function promptForm(existing, onSaved) {
+  const question = el('input', { className: 'note', value: existing?.question ?? '', placeholder: 'Question, e.g. what do you still feel guilty about?', 'aria-label': 'Question' });
+  const slug = el('input', { className: 'note', value: existing?.slug ?? '', placeholder: 'Permanent key, e.g. still-feel-guilty', 'aria-label': 'Key', disabled: !!existing });
+  const cta = el('input', { className: 'note', value: existing?.notification_cta ?? '', placeholder: 'Notification line, e.g. guilt is heavy. you can set some of it down here.', 'aria-label': 'Notification line' });
+  const category = el('select', { 'aria-label': 'Category' }, ...CATEGORIES.map((c) => el('option', { value: c, textContent: c, selected: existing?.category === c })));
+  const sensitive = el('input', { type: 'checkbox', checked: existing ? existing.is_sensitive : true });
+  const active = el('input', { type: 'checkbox', checked: existing ? existing.active : true });
+  const pin = el('input', { type: 'date', value: existing?.scheduled_for ?? '', 'aria-label': 'Feature on a specific day (optional)' });
+  const save = el('button', { className: 'btn primary', type: 'button', textContent: existing ? 'Save changes' : 'Add question' });
+  save.addEventListener('click', async () => {
+    save.disabled = true;
+    showError('');
+    try {
+      await rpc('mod_save_prompt', {
+        p_id: existing?.id ?? null, p_slug: slug.value.trim() || null, p_question: question.value.trim(),
+        p_category: category.value, p_notification_cta: cta.value.trim(), p_is_sensitive: sensitive.checked,
+        p_active: active.checked, p_scheduled_for: pin.value || null, p_rotation_order: null,
+      });
+      await onSaved();
+    } catch (error) {
+      showError(error.message === 'invalid_request' ? 'Check the fields: lowercase key with dashes, 8-140 character question, 8-90 character notification line, and a pin date after today.' : error.message);
+      save.disabled = false;
+    }
+  });
+  return el('div', {}, question, slug, cta,
+    el('div', { className: 'actions' }, category,
+      el('label', {}, sensitive, ' Neutral lock-screen preview'),
+      el('label', {}, active, ' In rotation'),
+      el('label', {}, 'Pin to day ', pin), save));
+}
+
+async function renderDaily(view) {
+  const status = await rpc('mod_daily_status');
+  const prompts = await rpc('mod_list_prompts');
+  view.append(el('div', { className: 'card' },
+    el('div', { className: 'meta' },
+      el('strong', { textContent: `Today (${status.day}, ${status.timezone}): ${status.question ?? 'no question'}` }),
+      el('span', { textContent: `${status.answers_today} approved answers` })),
+    el('div', { className: 'meta' },
+      el('strong', { textContent: `Notifications: ${status.push_mode}` }),
+      el('span', { textContent: `${status.opted_in_installs} opted-in installs. Last 24h: ${status.sent_24h} sent, ${status.failed_24h} failed or expired, ${status.invalid_tokens_24h} dead tokens.` })),
+    el('p', { className: 'meta', textContent: 'Notifications are switched on only with SQL (docs/DAILY_CONFESSION.md), never from this page.' })));
+  view.append(el('div', { className: 'card' }, el('strong', { textContent: 'Add a question' }), promptForm(null, render)));
+  view.append(el('p', { className: 'meta', textContent: 'Answers always show the current wording, so keep edits to small fixes. To ask something different, add a new question.' }));
+  for (const p of prompts) {
+    const details = el('details', {}, el('summary', { textContent: 'Edit' }), promptForm(p, render));
+    view.append(el('article', { className: 'card' },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: p.question }),
+        p.is_today ? tag('today') : null,
+        p.active ? null : tag('off'),
+        p.is_sensitive ? tag('neutral preview') : null,
+        el('span', { textContent: `${p.category} | ${p.approved_answers} answers | featured ${p.times_featured}x${p.last_featured ? `, last ${p.last_featured}` : ''}${p.scheduled_for ? ` | pinned ${p.scheduled_for}` : ''}` })),
+      el('p', { className: 'meta', textContent: `Notification: ${p.notification_cta}` }),
+      details));
+  }
+}
+
+async function render() {
+  const view = $('view');
+  view.replaceChildren();
+  showError('');
+  state.renderedAt = Date.now();
+  try {
+    await { review: renderReview, reports: renderReports, comments: renderComments, commentReports: renderCommentReports, published: renderPublished, evidence: renderEvidence, audit: renderAudit, metrics: renderMetrics, daily: renderDaily }[state.view](view);
+  } catch (error) {
+    if (error.auth) return signedOut('Your session ended. Sign in again.');
+    showError(error.message);
+  }
+}
+
+function selectView(name) {
+  state.view = VIEWS.includes(name) ? name : 'review';
+  document.querySelectorAll('nav button').forEach((b) => b.setAttribute('aria-selected', b.dataset.view === state.view));
+  document.querySelector(`nav button[data-view="${state.view}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// Counts on the tabs and on the Home Screen icon. Returns what is waiting in each queue.
+async function refreshBadges() {
+  const counts = { review: 0, reports: 0, comments: 0, commentReports: 0 };
+  try {
+    const [review, reports, comments] = await Promise.all([
+      rpc('mod_review_queue', { p_limit: 100 }),
+      rpc('mod_report_queue', { p_limit: 100 }),
+      refreshCommentBadges(),
+    ]);
+    counts.review = review.length;
+    counts.reports = reports.length;
+    if (comments) {
+      counts.comments = comments.pending + comments.author_hidden;
+      counts.commentReports = comments.reported;
+    }
+    $('reviewCount').textContent = counts.review || '';
+    $('reportsCount').textContent = counts.reports || '';
+    const waiting = counts.review + counts.reports + counts.comments + counts.commentReports;
+    if (navigator.setAppBadge) (waiting ? navigator.setAppBadge(waiting) : navigator.clearAppBadge()).catch(() => {});
+  } catch { /* badges are a convenience; the open tab shows its own errors */ }
+  return counts;
+}
+
+document.querySelectorAll('nav button').forEach((button) => {
+  button.addEventListener('click', () => {
+    selectView(button.dataset.view);
+    history.replaceState(null, '', `?view=${state.view}`);
+    render();
+  });
+});
+
+$('refresh').addEventListener('click', () => { refreshBadges(); render(); });
+
+// Coming back to the app after a while shows what's new, unless you're in the middle of typing.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || $('app').hidden) return;
+  if (Date.now() - state.renderedAt < 60_000 || document.activeElement?.matches('input, textarea, select')) return;
+  refreshBadges();
+  render();
+});
+
+async function showApp() {
+  $('login').hidden = true;
+  $('app').hidden = false;
+  $('tools').hidden = false;
+  const asked = new URLSearchParams(location.search).get('view');
+  const counts = await refreshBadges();
+  // Opened from a notification: that tab. Otherwise the first queue with something in it.
+  const first = ['review', 'reports', 'comments', 'commentReports'].find((v) => counts[v] > 0);
+  selectView(VIEWS.includes(asked) ? asked : first || 'review');
+  await render();
+  setupPush().catch(() => {});
+}
+
+function signedOut(message) {
+  state.token = '';
+  state.refresh = '';
+  persist();
+  $('app').hidden = true;
+  $('tools').hidden = true;
+  $('login').hidden = false;
+  $('loginError').textContent = message || '';
+  $('loginError').hidden = !message;
+}
+
+$('signOut').addEventListener('click', async () => {
+  if (!confirm('Sign out on this device? Notifications to this device stop too.')) return;
+  try {
+    await unsubscribePush();
+    await fetch(`${state.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: state.key, Authorization: `Bearer ${state.token}` } });
+  } catch { /* signing out locally still works */ }
+  signedOut('');
+});
+
+$('loginForm').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  $('loginError').hidden = true;
+  if (!$('projectFields').hidden) {
+    state.url = $('url').value.trim().replace(/\/$/, '');
+    state.key = $('key').value.trim();
+  }
+  state.remember = $('remember').checked;
+  try {
+    if (!state.url || !state.key) throw new Error('Enter the project URL and publishable key.');
+    await authRequest('password', { email: $('email').value, password: $('password').value });
+    if (!(await rpc('mod_is_moderator'))) {
+      signedOut('This account is not a moderator.');
+      return;
+    }
+    $('password').value = '';
+    await showApp();
+  } catch (error) {
+    $('loginError').textContent = error.message;
+    $('loginError').hidden = false;
+  }
+});
+
+// ---- Notifications on this device (Web Push) ----
+// iPhone: only works once the page is added to the Home Screen and opened from there.
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const swReady = 'serviceWorker' in navigator && location.protocol !== 'file:'
+  ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(() => null)
+  : Promise.resolve(null);
+
+const keyBytes = (base64url) => {
+  const text = atob(base64url.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((base64url.length + 3) % 4));
+  return Uint8Array.from(text, (c) => c.charCodeAt(0));
+};
+
+async function saveSubscription(sub) {
+  const json = sub.toJSON();
+  await rpc('mod_save_push_subscription', { p_endpoint: json.endpoint, p_p256dh: json.keys.p256dh, p_auth: json.keys.auth });
+}
+
+async function unsubscribePush() {
+  const reg = await swReady;
+  const sub = await reg?.pushManager?.getSubscription();
+  if (!sub) return;
+  await rpc('mod_delete_push_subscription', { p_endpoint: sub.endpoint }).catch(() => {});
+  await sub.unsubscribe().catch(() => {});
+}
+
+async function setupPush() {
+  const bar = $('pushbar');
+  const show = (...nodes) => { bar.replaceChildren(...nodes); bar.hidden = false; };
+  const pushButton = (label, onClick, style = '') => {
+    const b = el('button', { className: `btn ${style}`, type: 'button', textContent: label });
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await onClick(); } catch (error) { showError(error.message); }
+      b.disabled = false;
+    });
+    return b;
+  };
+  bar.hidden = true;
+
+  let config;
+  try {
+    config = await rpc('mod_push_config');
+  } catch (error) {
+    if (notInstalled(error)) return; // the server side isn't installed yet
+    throw error;
+  }
+  const reg = await swReady;
+  if (!reg || !('PushManager' in window) || !('Notification' in window)) {
+    if (isIOS && !standalone) {
+      show(el('span', { textContent: 'For notifications on this iPhone: tap Share, then "Add to Home Screen", and open UNTOLD Mod from your Home Screen.' }));
+    }
+    return;
+  }
+  if (!config.vapid_public_key || config.mode !== 'on') {
+    show(el('span', { textContent: 'Notifications are not switched on on the server yet.' }));
+    return;
+  }
+  const sub = await reg.pushManager.getSubscription();
+  if (sub && Notification.permission === 'granted') {
+    // Keeps the server's copy current: push addresses can change.
+    saveSubscription(sub).catch(() => {});
+    show(el('span', { textContent: 'Notifications are on for this device.' }),
+      pushButton('Send a test', async () => {
+        await rpc('mod_push_test');
+        alert('A test notification is on its way. It can take up to 2 minutes.');
+      }),
+      pushButton('Turn off', async () => { await unsubscribePush(); await setupPush(); }));
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    show(el('span', { textContent: 'Notifications are blocked for this app. Turn them on in Settings > Notifications > UNTOLD Mod.' }));
+    return;
+  }
+  show(el('span', { textContent: 'Get a notification when something is waiting for you.' }),
+    pushButton('Turn on notifications', async () => {
+      // Must be called straight from the tap on iPhone.
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') return setupPush();
+      const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(config.vapid_public_key) });
+      await saveSubscription(fresh);
+      await setupPush();
+    }, 'primary'));
+}
+
+// ---- Start ----
+(async () => {
+  const preset = { url: document.querySelector('meta[name="untold-url"]').content, key: document.querySelector('meta[name="untold-key"]').content };
+  const saved = stored();
+  state.url = preset.url || saved.url || '';
+  state.key = preset.key || saved.key || '';
+  // The hosted copy already knows the project, so only email and password are asked.
+  $('projectFields').hidden = !!(state.url && state.key);
+  if (saved.refresh && state.url && saved.url === state.url) {
+    state.refresh = saved.refresh;
+    try {
+      await refreshSession();
+      if (await rpc('mod_is_moderator')) return await showApp();
+    } catch (error) {
+      if (!error.auth) {
+        // Offline or the server didn't answer: keep the saved sign-in for next time.
+        $('login').hidden = false;
+        $('loginError').textContent = 'Couldn\'t reach UNTOLD. Check your connection, then close and reopen this page.';
+        $('loginError').hidden = false;
+        return;
+      }
+    }
+  }
+  signedOut('');
+})();
+</script>
+</body>
+</html>
