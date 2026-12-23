@@ -144,7 +144,7 @@
 const state = { url: '', key: '', token: '', refresh: '', expiresAt: 0, remember: true, view: 'review', renderedAt: 0 };
 const $ = (id) => document.getElementById(id);
 const STORE = 'untold-mod';
-const VIEWS = ['review', 'reports', 'comments', 'commentReports', 'published', 'evidence', 'audit', 'metrics', 'daily'];
+const VIEWS = ['review', 'reports', 'comments', 'commentReports', 'published', 'evidence', 'audit', 'metrics', 'daily', 'letters'];
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
