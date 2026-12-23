@@ -128,6 +128,7 @@
       <button role="tab" data-view="audit" aria-selected="false">Audit log</button>
       <button role="tab" data-view="metrics" aria-selected="false">Metrics</button>
       <button role="tab" data-view="daily" aria-selected="false">Daily</button>
+      <button role="tab" data-view="letters" aria-selected="false">Letters<span class="badge" id="lettersCount"></span></button>
     </nav>
     <p id="error" class="error" role="alert" hidden></p>
     <div id="view"></div>
@@ -726,13 +727,51 @@ async function renderDaily(view) {
   }
 }
 
+// ---- UNTOLD Plus: Letters (every letter waits here while letters_moderation = review) ----
+async function renderLetters(view) {
+  let queue;
+  try {
+    queue = await rpc('mod_letter_queue', { p_limit: 200 });
+  } catch (error) {
+    if (notInstalled(error)) return view.append(el('p', { className: 'empty', textContent: 'Letters are not installed on this database.' }));
+    throw error;
+  }
+  $('lettersCount').textContent = queue.length || '';
+  if (!queue.length) return view.append(el('p', { className: 'empty', textContent: 'No letters waiting and no open letter reports.' }));
+  for (const letter of queue) {
+    const act = (decision, ask) => async () => {
+      if (ask && !confirm(ask)) return;
+      try { await rpc('mod_decide_letter', { p_letter_id: letter.letter_id, p_decision: decision, p_note: null }); await render(); }
+      catch (error) { showError(error.message); }
+    };
+    const row = el('div', { className: 'actions' });
+    const buttons = letter.kind === 'pending'
+      ? [['Deliver', 'primary', act('deliver')], ['Don’t send', 'danger', act('reject')]]
+      : [['Remove letter and end exchange', 'danger', act('remove', 'Remove this delivered letter and close the exchange?')], ['Dismiss reports', '', act('dismiss_reports')]];
+    for (const [label, style, fn] of buttons) {
+      const button = el('button', { className: `btn ${style}`, type: 'button', textContent: label });
+      button.addEventListener('click', fn);
+      row.append(button);
+    }
+    view.append(el('article', { className: 'card' + (letter.kind === 'reported' ? ' safety' : '') },
+      el('div', { className: 'meta' },
+        el('strong', { textContent: letter.kind === 'reported' ? 'Reported letter' : 'Letter waiting' }),
+        ` · letter ${letter.letter_number} of the exchange · ${age(letter.created_at)}`),
+      letter.report_reasons?.length ? el('p', { className: 'meta', textContent: `Reported as: ${letter.report_reasons.join(', ')}` }) : null,
+      el('div', {}, ...(letter.risk_flags || []).map(tag)),
+      reasons(letter.risk_flags || []),
+      el('p', { className: 'body', textContent: letter.body }),
+      row));
+  }
+}
+
 async function render() {
   const view = $('view');
   view.replaceChildren();
   showError('');
   state.renderedAt = Date.now();
   try {
-    await { review: renderReview, reports: renderReports, comments: renderComments, commentReports: renderCommentReports, published: renderPublished, evidence: renderEvidence, audit: renderAudit, metrics: renderMetrics, daily: renderDaily }[state.view](view);
+    await { review: renderReview, reports: renderReports, comments: renderComments, commentReports: renderCommentReports, published: renderPublished, evidence: renderEvidence, audit: renderAudit, metrics: renderMetrics, daily: renderDaily, letters: renderLetters }[state.view](view);
   } catch (error) {
     if (error.auth) return signedOut('Your session ended. Sign in again.');
     showError(error.message);
@@ -747,13 +786,16 @@ function selectView(name) {
 
 // Counts on the tabs and on the Home Screen icon. Returns what is waiting in each queue.
 async function refreshBadges() {
-  const counts = { review: 0, reports: 0, comments: 0, commentReports: 0 };
+  const counts = { review: 0, reports: 0, comments: 0, commentReports: 0, letters: 0 };
   try {
-    const [review, reports, comments] = await Promise.all([
+    const [review, reports, comments, letters] = await Promise.all([
       rpc('mod_review_queue', { p_limit: 100 }),
       rpc('mod_report_queue', { p_limit: 100 }),
       refreshCommentBadges(),
+      rpc('mod_letter_queue', { p_limit: 200 }).catch(() => []),
     ]);
+    counts.letters = letters.length;
+    $('lettersCount').textContent = counts.letters || '';
     counts.review = review.length;
     counts.reports = reports.length;
     if (comments) {
@@ -762,7 +804,7 @@ async function refreshBadges() {
     }
     $('reviewCount').textContent = counts.review || '';
     $('reportsCount').textContent = counts.reports || '';
-    const waiting = counts.review + counts.reports + counts.comments + counts.commentReports;
+    const waiting = counts.review + counts.reports + counts.comments + counts.commentReports + counts.letters;
     if (navigator.setAppBadge) (waiting ? navigator.setAppBadge(waiting) : navigator.clearAppBadge()).catch(() => {});
   } catch { /* badges are a convenience; the open tab shows its own errors */ }
   return counts;
