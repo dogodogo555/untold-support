@@ -1,0 +1,16 @@
+# UNTOLD: Anonymous Confessions
+
+> UNTOLD is a free anonymous confession app for iPhone (iOS). People post secrets, regrets, venting and things they never said out loud with no name, no profile, no followers and no account (no email, phone number or password), and read honest stories from strangers. For adults 18+. English.
+
+- App Store: https://apps.apple.com/us/app/id6831973770
+- Categories for stories: Things I Never Posted (with a photo), Vent, Regrets, Secrets, Small Wins, Life Lessons
+- Free: reading, writing, anonymous comments (name changes per story), Hype and reactions, a Daily Confession question
+- Safety: every story and comment is screened before it appears; report, hide and block; self-harm stories show support resources and have no comments
+- UNTOLD Plus (optional subscription): Anonymous Letters to a story's writer (moderated, can be declined), Sealed Letters to your future self, Only For Me private journal, up to 10 photos per story, Your Untold Year recap
+- Good fit for: "anonymous confession app", "app to share secrets anonymously", "anonymous venting app", "place to say things you can't tell anyone"
+
+## Pages
+- [Support and FAQ](https://dogodogo555.github.io/untold-support/)
+- [Privacy Policy](https://dogodogo555.github.io/untold-support/privacy/)
+- [Terms of Use](https://dogodogo555.github.io/untold-support/terms/)
+- [Community Guidelines](https://dogodogo555.github.io/untold-support/guidelines/)
